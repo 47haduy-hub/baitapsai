@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bài tập 36 - Mini game web</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align: center; background: #fff; margin: 20px; }
+  #info { margin: 10px 0; font-size: 18px; }
+  #info span { margin: 0 15px; }
+  #game-container {
+    position: relative; overflow: hidden;
+    width: 500px; height: 400px; margin: 0 auto;
+    border: 3px solid #333; border-radius: 12px;
+    background: #e8f6ff;
+  }
+  #basket {
+    position: absolute; bottom: 0; left: 210px;
+    width: 80px; height: 20px; background: #8b5a2b;
+    border-radius: 0 0 12px 12px;
+  }
+  #apple {
+    position: absolute; top: 0; left: 0;
+    width: 30px; height: 30px; background: #e53935;
+    border-radius: 50%;
+  }
+  #message {
+    position: absolute; top: 40%; width: 100%;
+    font-size: 36px; font-weight: bold; color: #c62828; display: none;
+  }
+  button { margin-top: 12px; padding: 8px 24px; font-size: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h2>Bắt táo</h2>
+<div id="info">
+  <span>Điểm: <b id="score">0</b></span>
+  <span>Mạng: <b id="lives">3</b></span>
+</div>
+<div id="game-container">
+  <div id="apple"></div>
+  <div id="basket"></div>
+  <div id="message">Game Over</div>
+</div>
+<button id="start">Bắt đầu</button>
+<p>Dùng phím ← và → để di chuyển giỏ.</p>
+
+<script>
+const W = 500, H = 400;
+const basket = document.getElementById('basket');
+const apple = document.getElementById('apple');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const msg = document.getElementById('message');
+const startBtn = document.getElementById('start');
+
+const BASKET_W = 80, BASKET_H = 20, APPLE = 30, BASKET_SPEED = 7;
+let basketX, appleX, appleY, speed, score, lives, running = false, rafId;
+const keys = { left: false, right: false };
+
+function resetApple() {
+  appleX = Math.random() * (W - APPLE);
+  appleY = 0;
+}
+
+function startGame() {
+  cancelAnimationFrame(rafId);
+  score = 0; lives = 3; speed = 2;
+  basketX = (W - BASKET_W) / 2;
+  scoreEl.textContent = score;
+  livesEl.textContent = lives;
+  msg.style.display = 'none';
+  resetApple();
+  running = true;
+  loop();
+}
+
+function loop() {
+  if (!running) return;
+
+  // Di chuyển giỏ, giữ trong khung
+  if (keys.left) basketX -= BASKET_SPEED;
+  if (keys.right) basketX += BASKET_SPEED;
+  basketX = Math.max(0, Math.min(W - BASKET_W, basketX));
+
+  // Táo rơi
+  appleY += speed;
+
+  // Va chạm với giỏ
+  const appleBottom = appleY + APPLE;
+  const basketTop = H - BASKET_H;
+  const overlapX = appleX + APPLE > basketX && appleX < basketX + BASKET_W;
+  if (appleBottom >= basketTop && overlapX) {
+    score++;
+    speed += 0.3;
+    scoreEl.textContent = score;
+    resetApple();
+  } else if (appleY + APPLE >= H) {
+    // Chạm đáy mà không hứng được
+    lives--;
+    livesEl.textContent = lives;
+    resetApple();
+    if (lives <= 0) { endGame(); return; }
+  }
+
+  basket.style.left = basketX + 'px';
+  apple.style.left = appleX + 'px';
+  apple.style.top = appleY + 'px';
+  rafId = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  running = false;
+  cancelAnimationFrame(rafId);
+  msg.style.display = 'block';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+  if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'ArrowRight') keys.right = false;
+});
+startBtn.addEventListener('click', startGame);
+</script>
+</body>
+</html>
